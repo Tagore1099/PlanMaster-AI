@@ -1,0 +1,396 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlanMaster AI V2</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#14243a;color:white;padding:18px}
+header h1{margin:0}
+main{max-width:1200px;margin:auto;padding:14px}
+.panel{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+input,select,textarea,button{padding:10px;margin:4px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;max-width:100%}
+button{background:#2563eb;color:white;border:0;cursor:pointer}
+button.secondary{background:#475569}
+button.danger{background:#dc2626}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+input{min-width:120px}
+textarea{width:100%;min-height:75px}
+.small{font-size:12px;color:#64748b}
+.stat{font-size:24px;font-weight:bold}
+.nav{display:flex;overflow-x:auto;gap:5px;padding:8px 0}
+.nav button{white-space:nowrap}
+.nav button.active{background:#0f172a}
+.item{border-bottom:1px solid #e2e8f0;padding:12px 2px}
+.item:last-child{border:0}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+.tablewrap{overflow-x:auto}
+.bartrack{height:20px;background:#e2e8f0;border-radius:5px;min-width:180px}
+.bar{height:20px;background:#2563eb;border-radius:5px}
+#app{display:none}
+#message{color:#b91c1c;padding:8px}
+.ganttrow{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:9px 0;align-items:center}
+@media(max-width:600px){main{padding:8px}.panel{padding:11px}.ganttrow{grid-template-columns:100px 1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>PlanMaster AI</h1>
+<p>Integrated Project Management · Cloud Edition V2</p>
+</header>
+<main>
+<div id="auth" class="panel">
+<h2>Sign in</h2>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<div class="row">
+<button onclick="signIn()">Sign in</button>
+<button class="secondary" onclick="signUp()">Create account</button>
+</div>
+<div id="message"></div>
+</div>
+
+<div id="app">
+<div class="panel row">
+<strong id="userLabel"></strong>
+<button class="secondary" onclick="signOut()">Sign out</button>
+</div>
+
+<div class="panel">
+<h2>Project selection</h2>
+<div class="row">
+<select id="projectSelect" onchange="selectProject()">
+<option value="">Select project</option>
+</select>
+</div>
+<h3>Create project</h3>
+<div class="row">
+<input id="projectName" placeholder="Project name">
+<input id="projectManager" placeholder="Project manager">
+<input id="projectStart" type="date">
+<input id="projectFinish" type="date">
+<button onclick="createProject()">Create project</button>
+</div>
+</div>
+
+<div id="workspace" style="display:none">
+<div class="panel">
+<h2 id="projectTitle">Project</h2>
+<div class="row">
+<div style="flex:1"><div class="small">Tasks</div><div class="stat" id="statTasks">0</div></div>
+<div style="flex:1"><div class="small">Completed</div><div class="stat" id="statDone">0</div></div>
+<div style="flex:1"><div class="small">Progress</div><div class="stat" id="statProgress">0%</div></div>
+</div>
+</div>
+
+<div class="nav">
+<button class="active" onclick="showTab('tasks',this)">Tasks & Gantt</button>
+<button onclick="showTab('dependencies',this)">Dependencies</button>
+<button onclick="showTab('milestones',this)">Milestones</button>
+<button onclick="showTab('resources',this)">Resources</button>
+<button onclick="showTab('assignments',this)">Assignments</button>
+<button onclick="showTab('costs',this)">Costs</button>
+<button onclick="showTab('risks',this)">Risks</button>
+<button onclick="showTab('critical',this)">Critical path</button>
+<button onclick="showTab('ai',this)">AI assistant</button>
+</div>
+
+<div id="content"></div>
+</div>
+</div>
+</main>
+
+<script>
+const URL="https://apcrdaiqfcbxiddjvywf.supabase.co";
+const KEY="sb_publishable_T-bNb4wQbCaB5ab2DNXyjQ_g5iLUsHU";
+const db=window.supabase.createClient(URL,KEY);
+
+let user=null,projects=[],project=null,tasks=[],dependencies=[],milestones=[],resources=[],assignments=[],costs=[],risks=[],tab="tasks";
+
+function el(id){return document.getElementById(id)}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function val(id){return el(id).value}
+function msg(t){el("message").textContent=t}
+function dateInput(id){return `<input id="${id}" type="date">`}
+function field(id,placeholder,type="text"){return `<input id="${id}" type="${type}" placeholder="${placeholder}">`}
+function options(items){return items.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}
+function taskOptions(){return tasks.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}
+function resourceOptions(){return resources.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}
+
+async function signUp(){
+ const email=val("email").trim(),password=val("password");
+ if(!email||password.length<6){msg("Enter an email and a password of at least 6 characters.");return}
+ const {error}=await db.auth.signUp({email,password});
+ msg(error?error.message:"Account created. Check your email to confirm, then sign in.");
+}
+async function signIn(){
+ const {data,error}=await db.auth.signInWithPassword({email:val("email").trim(),password:val("password")});
+ if(error){msg(error.message);return}
+ user=data.user;await startApp();
+}
+async function signOut(){
+ await db.auth.signOut();user=null;
+ el("app").style.display="none";el("auth").style.display="block";
+}
+async function startApp(){
+ el("auth").style.display="none";el("app").style.display="block";
+ el("userLabel").textContent=user.email;
+ await loadProjects();
+}
+async function loadProjects(){
+ const {data,error}=await db.from("projects").select("*").order("created_at",{ascending:false});
+ if(error){alert(error.message);return}
+ projects=data||[];
+ el("projectSelect").innerHTML='<option value="">Select project</option>'+projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+ if(project&&projects.some(p=>p.id===project.id)){
+  el("projectSelect").value=project.id;await selectProject();
+ }else if(projects.length){
+  el("projectSelect").value=projects[0].id;await selectProject();
+ }
+}
+async function createProject(){
+ const name=val("projectName").trim();
+ if(!name){alert("Enter a project name.");return}
+ const {data,error}=await db.from("projects").insert({
+  user_id:user.id,name,
+  manager:val("projectManager"),
+  start_date:val("projectStart")||null,
+  finish_date:val("projectFinish")||null,
+  status:"Active"
+ }).select().single();
+ if(error){alert(error.message);return}
+ project=data;el("projectName").value="";await loadProjects();
+}
+async function selectProject(){
+ project=projects.find(p=>p.id===val("projectSelect"))||null;
+ if(!project){el("workspace").style.display="none";return}
+ el("workspace").style.display="block";
+ el("projectTitle").textContent=project.name;
+ await loadAll();
+}
+async function getTable(table,order="created_at"){
+ const q=db.from(table).select("*").eq("project_id",project.id);
+ const result=order?q.order(order):q;
+ const {data,error}=await result;
+ if(error)throw error;
+ return data||[];
+}
+async function loadAll(){
+ try{
+  [tasks,dependencies,milestones,resources,assignments,costs,risks]=await Promise.all([
+   getTable("tasks"),getTable("task_dependencies"),getTable("milestones"),
+   getTable("resources"),getTable("resource_assignments"),
+   getTable("cost_transactions"),getTable("risks")
+  ]);
+  renderStats();renderTab();
+ }catch(e){alert("Database error: "+e.message)}
+}
+async function insertRow(table,row){
+ const {error}=await db.from(table).insert({...row,project_id:project.id});
+ if(error){alert("Save failed: "+error.message);return false}
+ await loadAll();return true;
+}
+async function removeRow(table,id){
+ if(!confirm("Delete this record?"))return;
+ const {error}=await db.from(table).delete().eq("id",id).eq("project_id",project.id);
+ if(error){alert(error.message);return}
+ await loadAll();
+}
+function renderStats(){
+ const n=tasks.length,done=tasks.filter(t=>t.status==="Completed").length;
+ const avg=n?Math.round(tasks.reduce((a,t)=>a+(Number(t.progress)||0),0)/n):0;
+ el("statTasks").textContent=n;el("statDone").textContent=done;el("statProgress").textContent=avg+"%";
+}
+function showTab(name,button){
+ tab=name;
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ renderTab();
+}
+function renderTab(){
+ const c=el("content");
+ if(!project){c.innerHTML="Select a project.";return}
+ if(tab==="tasks")renderTasks();
+ if(tab==="dependencies")renderDependencies();
+ if(tab==="milestones")renderMilestones();
+ if(tab==="resources")renderResources();
+ if(tab==="assignments")renderAssignments();
+ if(tab==="costs")renderCosts();
+ if(tab==="risks")renderRisks();
+ if(tab==="critical")renderCritical();
+ if(tab==="ai")renderAI();
+}
+
+function renderTasks(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Add task</h2>
+ <div class="row">
+ ${field("tName","Task name")}
+ ${field("tResponsible","Responsible")}
+ ${dateInput("tStart")}${dateInput("tFinish")}
+ <select id="tPriority">${options(["Low","Medium","High","Critical"])}</select>
+ <button onclick="addTask()">Add task</button>
+ </div></div>
+ <div class="panel"><h2>Task register</h2>
+ ${tasks.length?tasks.map(t=>`<div class="item">
+ <strong>${esc(t.name)}</strong>
+ <div class="small">${esc(t.responsible||"Unassigned")} · ${esc(t.priority||"Medium")} · ${esc(t.start_date||"No start")} → ${esc(t.finish_date||"No finish")}</div>
+ <div class="row">
+ <select onchange="updateTask('${t.id}','status',this.value)">${["Not Started","In Progress","Completed","On Hold","Delayed"].map(s=>`<option ${t.status===s?"selected":""}>${s}</option>`).join("")}</select>
+ <input type="number" min="0" max="100" style="width:85px" value="${Number(t.progress)||0}" onchange="updateTask('${t.id}','progress',this.value)">
+ <span class="small">% complete</span>
+ <button class="danger" onclick="removeRow('tasks','${t.id}')">Delete</button>
+ </div></div>`).join(""):"No tasks yet."}
+ </div>
+ <div class="panel"><h2>Gantt chart</h2><div style="overflow-x:auto">
+ ${renderGanttHTML()}</div></div>`;
+}
+async function addTask(){
+ const name=val("tName").trim();if(!name){alert("Enter task name.");return}
+ await insertRow("tasks",{name,responsible:val("tResponsible"),start_date:val("tStart")||null,finish_date:val("tFinish")||null,priority:val("tPriority"),status:"Not Started",progress:0});
+}
+async function updateTask(id,field,value){
+ const data={};data[field]=field==="progress"?Math.max(0,Math.min(100,Number(value))):value;
+ if(field==="status"&&value==="Completed")data.progress=100;
+ const {error}=await db.from("tasks").update(data).eq("id",id).eq("project_id",project.id);
+ if(error){alert(error.message);return}await loadAll();
+}
+function renderGanttHTML(){
+ const dated=tasks.filter(t=>t.start_date&&t.finish_date);
+ if(!dated.length)return "Add task start and finish dates to display the Gantt chart.";
+ const min=Math.min(...dated.map(t=>new Date(t.start_date+"T00:00:00").getTime()));
+ const max=Math.max(...dated.map(t=>new Date(t.finish_date+"T00:00:00").getTime()));
+ const span=Math.max(1,max-min+86400000);
+ return dated.map(t=>{
+  const a=new Date(t.start_date+"T00:00:00").getTime(),b=new Date(t.finish_date+"T00:00:00").getTime();
+  const left=Math.max(0,(a-min)/span*100),width=Math.max(1,(b-a+86400000)/span*100);
+  return `<div class="ganttrow"><div>${esc(t.name)}</div><div class="bartrack"><div class="bar" style="margin-left:${left}%;width:${Math.min(width,100-left)}%"></div></div></div>`;
+ }).join("");
+}
+
+function renderDependencies(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Add task dependency</h2>
+ <p class="small">This version supports Finish-to-Start (FS) dependencies.</p>
+ <div class="row"><label>Predecessor</label><select id="depPred">${taskOptions()}</select>
+ <label>Successor</label><select id="depSucc">${taskOptions()}</select>
+ ${field("depLag","Lag days","number")}
+ <button onclick="addDependency()">Add dependency</button></div></div>
+ <div class="panel"><h2>Dependencies</h2>
+ ${dependencies.length?dependencies.map(d=>`<div class="item">${esc(taskName(d.predecessor_task_id))} → ${esc(taskName(d.successor_task_id))} · FS · Lag ${d.lag_days||0} days <button class="danger" onclick="removeRow('task_dependencies','${d.id}')">Delete</button></div>`).join(""):"No dependencies recorded."}
+ </div>`;
+}
+function taskName(id){return tasks.find(t=>t.id===id)?.name||"Unknown task"}
+async function addDependency(){
+ const a=val("depPred"),b=val("depSucc");
+ if(!a||!b||a===b){alert("Choose two different tasks.");return}
+ if(dependencies.some(d=>d.predecessor_task_id===a&&d.successor_task_id===b)){alert("This dependency already exists.");return}
+ await insertRow("task_dependencies",{predecessor_task_id:a,successor_task_id:b,dependency_type:"FS",lag_days:Number(val("depLag"))||0});
+}
+
+function renderMilestones(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Add milestone</h2>
+ <div class="row">${field("mName","Milestone name")}${dateInput("mDate")}
+ <select id="mStatus">${options(["Not Started","In Progress","Completed","Delayed"])}</select>
+ <button onclick="addMilestone()">Add milestone</button></div>
+ <textarea id="mDescription" placeholder="Description"></textarea></div>
+ <div class="panel"><h2>Milestones</h2>
+ ${milestones.length?milestones.map(m=>`<div class="item"><strong>${esc(m.name)}</strong><div class="small">${esc(m.due_date||"No due date")} · ${esc(m.status||"Not Started")}</div><p>${esc(m.description||"")}</p><button class="danger" onclick="removeRow('milestones','${m.id}')">Delete</button></div>`).join(""):"No milestones yet."}
+ </div>`;
+}
+async function addMilestone(){
+ const name=val("mName").trim();if(!name){alert("Enter milestone name.");return}
+ await insertRow("milestones",{name,due_date:val("mDate")||null,status:val("mStatus"),description:val("mDescription")});
+}
+
+function renderResources(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Register resource</h2>
+ <div class="row">${field("rName","Resource name")}
+ <select id="rType">${options(["Human","Equipment","Material","Other"])}</select>
+ ${field("rRole","Role or category")}
+ ${field("rQty","Quantity","number")}
+ ${field("rUnit","Unit")}
+ ${field("rRate","Hourly rate","number")}
+ <button onclick="addResource()">Add resource</button></div></div>
+ <div class="panel"><h2>Resource register</h2>
+ ${resources.length?resources.map(r=>`<div class="item"><strong>${esc(r.name)}</strong><div class="small">${esc(r.resource_type||"")} · ${esc(r.role_or_category||"")} · Quantity ${r.quantity??0} ${esc(r.unit||"")} · Rate ${r.hourly_rate??0}</div><button class="danger" onclick="removeRow('resources','${r.id}')">Delete</button></div>`).join(""):"No resources registered."}
+ </div>`;
+}
+async function addResource(){
+ const name=val("rName").trim();if(!name){alert("Enter resource name.");return}
+ await insertRow("resources",{name,resource_type:val("rType"),role_or_category:val("rRole"),quantity:Number(val("rQty"))||0,unit:val("rUnit"),hourly_rate:Number(val("rRate"))||0});
+}
+
+function renderAssignments(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Assign resource to task</h2>
+ <div class="row"><select id="aTask">${taskOptions()}</select><select id="aResource">${resourceOptions()}</select>
+ ${field("aQty","Allocated quantity","number")}
+ ${field("aHours","Hours per day","number")}
+ ${dateInput("aStart")}${dateInput("aFinish")}
+ <button onclick="addAssignment()">Save assignment</button></div></div>
+ <div class="panel"><h2>Assignments</h2>
+ ${assignments.length?assignments.map(a=>`<div class="item">${esc(taskName(a.task_id))} · ${esc(resourceName(a.resource_id))}<div class="small">Quantity ${a.allocated_quantity??0} · ${a.hours_per_day??0} hours/day · ${esc(a.start_date||"")} to ${esc(a.finish_date||"")}</div><button class="danger" onclick="removeRow('resource_assignments','${a.id}')">Delete</button></div>`).join(""):"No assignments yet."}
+ </div>`;
+}
+function resourceName(id){return resources.find(r=>r.id===id)?.name||"Unknown resource"}
+async function addAssignment(){
+ if(!val("aTask")||!val("aResource")){alert("Add a task and resource first.");return}
+ await insertRow("resource_assignments",{task_id:val("aTask"),resource_id:val("aResource"),allocated_quantity:Number(val("aQty"))||1,hours_per_day:Number(val("aHours"))||0,start_date:val("aStart")||null,finish_date:val("aFinish")||null});
+}
+
+function renderCosts(){
+ const total=costs.reduce((a,c)=>a+Number(c.amount||0),0);
+ el("content").innerHTML=`
+ <div class="panel"><h2>Record cost transaction</h2>
+ <div class="row">${field("cCategory","Category")}
+ ${field("cAmount","Amount","number")}
+ ${dateInput("cDate")}
+ <select id="cTask"><option value="">No linked task</option>${taskOptions()}</select>
+ <button onclick="addCost()">Save cost</button></div>
+ <textarea id="cDescription" placeholder="Description"></textarea></div>
+ <div class="panel"><h2>Cost summary</h2><div class="stat">${total.toFixed(2)}</div><div class="small">Total recorded amount (project currency)</div></div>
+ <div class="panel"><h2>Transactions</h2>
+ ${costs.length?costs.map(c=>`<div class="item"><strong>${Number(c.amount||0).toFixed(2)} · ${esc(c.category||"Uncategorised")}</strong><div class="small">${esc(c.transaction_date||"")} · ${esc(c.description||"")} · ${esc(taskName(c.task_id))}</div><button class="danger" onclick="removeRow('cost_transactions','${c.id}')">Delete</button></div>`).join(""):"No cost transactions yet."}
+ </div>`;
+}
+async function addCost(){
+ const amount=Number(val("cAmount"));
+ if(!Number.isFinite(amount)||amount<0){alert("Enter a valid non-negative amount.");return}
+ await insertRow("cost_transactions",{category:val("cCategory"),amount,transaction_date:val("cDate")||null,task_id:val("cTask")||null,description:val("cDescription")});
+}
+
+function renderRisks(){
+ el("content").innerHTML=`
+ <div class="panel"><h2>Register project risk</h2>
+ ${field("riskTitle","Risk title")}
+ <textarea id="riskDescription" placeholder="Risk description"></textarea>
+ <div class="row"><label>Probability (1-5)</label><input id="riskProbability" type="number" min="1" max="5" value="3">
+ <label>Impact (1-5)</label><input id="riskImpact" type="number" min="1" max="5" value="3">
+ ${field("riskOwner","Risk owner")}
+ <select id="riskStatus">${options(["Open","Mitigating","Closed"])}</select>
+ <button onclick="addRisk()">Add risk</button></div>
+ <textarea id="riskMitigation" placeholder="Mitigation action"></textarea></div>
+ <div class="panel"><h2>Risk register</h2>
+ ${risks.length?risks.map(r=>`<div class="item"><strong>${esc(r.title)}</strong><div class="small">Probability ${r.probability}/5 · Impact ${r.impact}/5 · Score ${(Number(r.probability)||0)*(Number(r.impact)||0)} · ${esc(r.status||"Open")}</div><p>${esc(r.description||"")}</p><p><strong>Mitigation:</strong> ${esc(r.mitigation||"Not specified")}</p><div class="small">Owner: ${esc(r.owner||"Unassigned")}</div><button class="danger" onclick="removeRow('risks','${r.id}')">Delete</button></div>`).join(""):"No risks recorded."}
+ </div>`;
+}
+async function addRisk(){
+ const title=val("riskTitle").trim();if(!title){alert("Enter risk title.");return}
+ const probability=Math.max(1,Math.min(5,Number(val("riskProbability"))||3));
+ const impact=Math.max(1,Math.min(5,Number(val("riskImpact"))||3));
+ await insertRow("risks",{title,description:val("riskDescription"),probability,impact,owner:val("riskOwner"),status:val("riskStatus"),mitigation:val("riskMitigation")});
+}
+
+function renderCritical(){
+ const result=calculateCriticalPath();
+ el("content").innerHTML=`
+ <div class="panel"><h2>Basic critical-path analysis</h2>
+ <p class="small">Uses task durations and Finish-to-St
