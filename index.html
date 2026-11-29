@@ -4,66 +4,178 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PlanMaster AI | Project Dashboard</title>
+<title>PlanMaster AI | Planning Dashboard</title>
+
 <style>
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f3f5f9;margin:0;color:#1c2940;padding:15px}
-header{background:#17365d;color:white;padding:23px;border-radius:13px}
+body{
+  margin:0;padding:14px;
+  font-family:Arial,sans-serif;
+  background:#f1f4f8;color:#1d2939
+}
+header{
+  background:#17365d;color:white;
+  padding:22px;border-radius:13px
+}
 header h1{margin:0;font-size:27px}
 header p{margin-bottom:0;color:#dbeafe}
-.card{background:white;padding:17px;border-radius:12px;margin-top:15px;box-shadow:0 2px 9px #0000000c}
+.card{
+  background:white;padding:17px;
+  border-radius:12px;margin-top:15px;
+  box-shadow:0 2px 9px #0000000c
+}
 h2{font-size:19px;margin-top:0}
-input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd3df;border-radius:7px;font-size:14px}
-button{background:#176b50;color:white;border:0;font-weight:bold;cursor:pointer}
-button.delete{background:#b42318;padding:8px}
+h3{font-size:15px}
+input,select,button{
+  width:100%;padding:12px;margin:6px 0;
+  border:1px solid #ccd3df;border-radius:7px;
+  font-size:14px
+}
+button{
+  background:#176b50;color:white;
+  border:0;font-weight:bold;cursor:pointer
+}
 button.secondary{background:#315b89}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#edf3fa;padding:13px;border-radius:9px}
-.stat strong{font-size:23px;display:block;margin-top:7px}
-.progress{height:13px;background:#e5e7eb;border-radius:10px;overflow:hidden}
+button.delete{background:#b42318}
+button.edit{background:#8a5a12}
+button:active{opacity:.8}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px
+}
+.stat{
+  background:#edf3fa;padding:13px;
+  border-radius:9px;font-size:13px
+}
+.stat strong{
+  display:block;font-size:24px;margin-top:7px
+}
+.progress{
+  height:13px;background:#e5e7eb;
+  border-radius:10px;overflow:hidden
+}
 .bar{height:100%;background:#15966b;width:0}
-table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
-th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
-th{background:#edf3fa}
 .tablewrap{overflow-x:auto}
+table{
+  border-collapse:collapse;width:100%;
+  min-width:720px;font-size:13px
+}
+th,td{
+  padding:10px;border-bottom:1px solid #e5e7eb;
+  text-align:left
+}
+th{background:#edf3fa}
 .small{font-size:12px;color:#667085}
 .warning{color:#b42318;font-weight:bold}
 .good{color:#16834b;font-weight:bold}
+.actions{min-width:85px}
+.actions button{padding:7px;font-size:12px}
+.gantt-wrap{overflow-x:auto}
+.gantt-row{
+  display:grid;
+  grid-template-columns:125px minmax(500px,1fr);
+  gap:9px;align-items:center;margin:13px 0
+}
+.gantt-name{
+  font-size:12px;overflow-wrap:anywhere
+}
+.gantt-track{
+  height:28px;background:#edf0f5;
+  border-radius:5px;position:relative;
+  min-width:500px
+}
+.gantt-bar{
+  height:100%;position:absolute;top:0;
+  border-radius:5px;min-width:3px;
+  overflow:hidden
+}
+.gantt-bar.inprogress{background:#2878bd}
+.gantt-bar.completed{background:#15966b}
+.gantt-bar.notstarted{background:#8292a8}
+.gantt-bar.delayed{background:#c43b35}
+.gantt-bar span{
+  color:white;font-size:10px;
+  padding:6px;display:block;
+  white-space:nowrap
+}
+.gantt-scale{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:#667085;
+  min-width:500px;margin-left:134px
+}
+.legend{
+  display:flex;flex-wrap:wrap;gap:12px;
+  font-size:12px;color:#667085;margin:12px 0
+}
+.dot{
+  display:inline-block;width:10px;height:10px;
+  border-radius:3px;margin-right:4px
+}
+.filters{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px
+}
+.hidden{display:none}
+footer{text-align:center;padding:22px}
+@media(max-width:450px){
+  body{padding:9px}
+  header h1{font-size:23px}
+  .card{padding:13px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
 <h1>PlanMaster AI</h1>
 <p>Smart Planning • Scheduling • Project Monitoring</p>
-<p class="small" style="color:#dbeafe">Universal Project Management Dashboard</p>
+<p class="small" style="color:#dbeafe">
+Universal Project Management Dashboard
+</p>
 </header>
 
+<!-- PROJECT INFORMATION -->
 <div class="card">
 <h2>Project Information</h2>
+
 <input id="project" placeholder="Project name">
 <input id="manager" placeholder="Project manager">
+<label class="small">Project start date</label>
 <input id="startProject" type="date">
+<label class="small">Project finish date</label>
 <input id="endProject" type="date">
+
 <button onclick="saveProject()">Save Project</button>
 <p id="projectInfo" class="small">No project saved yet.</p>
 </div>
 
+<!-- PERFORMANCE -->
 <div class="card">
 <h2>Project Performance</h2>
-<div class="stats">
+
+<div class="grid">
 <div class="stat">Total Tasks<strong id="total">0</strong></div>
 <div class="stat">Completed<strong id="completed">0</strong></div>
 <div class="stat">In Progress<strong id="active">0</strong></div>
+<div class="stat">Not Started<strong id="notstarted">0</strong></div>
 <div class="stat">Delayed<strong id="delayed">0</strong></div>
-</div>
-<p>Overall Task Progress: <strong id="average">0%</strong></p>
-<div class="progress"><div class="bar" id="overall"></div></div>
+<div class="stat">On Schedule<strong id="onschedule">0</strong></div>
 </div>
 
+<p>Overall Task Progress: <strong id="average">0%</strong></p>
+<div class="progress">
+<div class="bar" id="overall"></div>
+</div>
+</div>
+
+<!-- TASK INPUT -->
 <div class="card">
-<h2>Add New Planning Task</h2>
+<h2 id="taskFormTitle">Add New Planning Task</h2>
+
 <input id="task" placeholder="Task description">
+
 <select id="discipline">
 <option>Construction</option>
 <option>Engineering</option>
@@ -71,28 +183,84 @@ th{background:#edf3fa}
 <option>Maintenance</option>
 <option>Other</option>
 </select>
+
 <input id="responsible" placeholder="Responsible person">
+
+<label class="small">Task start date</label>
 <input id="start" type="date">
+
+<label class="small">Task finish date</label>
 <input id="finish" type="date">
+
 <select id="status">
 <option>Not Started</option>
 <option>In Progress</option>
 <option>Completed</option>
 </select>
+
 <label class="small">Progress percentage (0-100)</label>
 <input id="progress" type="number" min="0" max="100" value="0">
-<button onclick="addTask()">Add Task</button>
+
+<button onclick="addTask()" id="saveTaskButton">Add Task</button>
+<button class="secondary hidden" id="cancelEdit" onclick="cancelEdit()">
+Cancel Editing
+</button>
 </div>
 
+<!-- GANTT CHART -->
+<div class="card">
+<h2>Project Gantt Chart</h2>
+<p class="small">Visual schedule of all project activities</p>
+
+<div class="legend">
+<span><i class="dot" style="background:#8292a8"></i>Not Started</span>
+<span><i class="dot" style="background:#2878bd"></i>In Progress</span>
+<span><i class="dot" style="background:#15966b"></i>Completed</span>
+<span><i class="dot" style="background:#c43b35"></i>Delayed</span>
+</div>
+
+<div id="gantt" class="gantt-wrap">
+No tasks available.
+</div>
+</div>
+
+<!-- TASK REGISTER -->
 <div class="card">
 <h2>Task Register</h2>
+
+<div class="filters">
+<input id="search" placeholder="Search tasks..." oninput="render()">
+
+<select id="filterDiscipline" onchange="render()">
+<option value="">All Disciplines</option>
+<option>Construction</option>
+<option>Engineering</option>
+<option>Production</option>
+<option>Maintenance</option>
+<option>Other</option>
+</select>
+</div>
+
+<select id="filterStatus" onchange="render()">
+<option value="">All Statuses</option>
+<option>Not Started</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+
 <div class="tablewrap">
 <table>
 <thead>
 <tr>
-<th>Task</th><th>Discipline</th><th>Responsible</th>
-<th>Start</th><th>Finish</th><th>Status</th>
-<th>Progress</th><th>Schedule</th><th>Action</th>
+<th>Task</th>
+<th>Discipline</th>
+<th>Responsible</th>
+<th>Start</th>
+<th>Finish</th>
+<th>Status</th>
+<th>Progress</th>
+<th>Schedule</th>
+<th>Actions</th>
 </tr>
 </thead>
 <tbody id="tasks"></tbody>
@@ -100,159 +268,428 @@ th{background:#edf3fa}
 </div>
 </div>
 
+<!-- DATA MANAGEMENT -->
 <div class="card">
 <h2>Data Management</h2>
-<p class="small">Your tasks are stored in this browser on this device.</p>
+<p class="small">
+Data is saved in this browser on this device.
+Download regular backups to protect your information.
+</p>
+
 <button class="secondary" onclick="exportCSV()">Export Tasks to CSV</button>
-<button class="secondary" onclick="downloadBackup()">Download Backup</button>
+<button class="secondary" onclick="downloadBackup()">Download JSON Backup</button>
+
+<label class="small">Restore a previous JSON backup</label>
+<input type="file" id="restoreFile" accept=".json,application/json">
+<button class="secondary" onclick="restoreBackup()">Restore Backup</button>
+
 <button class="delete" onclick="clearTasks()">Clear All Tasks</button>
 </div>
 
-<footer class="small" style="text-align:center;padding:20px">
-PlanMaster AI | Early Development Version
+<footer class="small">
+PlanMaster AI | Planning Prototype | Version 2.0
 </footer>
 
 <script>
 let tasks=[];
+let editingIndex=-1;
+
 try{
-tasks=JSON.parse(localStorage.getItem('planmaster_tasks')||'[]');
+  tasks=JSON.parse(localStorage.getItem('planmaster_tasks')||'[]');
+  if(!Array.isArray(tasks))tasks=[];
 }catch(e){tasks=[];}
 
 function save(){
-localStorage.setItem('planmaster_tasks',JSON.stringify(tasks));
+  localStorage.setItem('planmaster_tasks',JSON.stringify(tasks));
 }
 
 function saveProject(){
-const name=document.getElementById('project').value.trim();
-const manager=document.getElementById('manager').value.trim();
-const start=document.getElementById('startProject').value;
-const end=document.getElementById('endProject').value;
-if(!name){alert('Enter project name');return;}
-if(start&&end&&end<start){alert('Project end date must be after start date');return;}
-const p={name,manager,start,end};
-localStorage.setItem('planmaster_project',JSON.stringify(p));
-showProject(p);
+  const name=document.getElementById('project').value.trim();
+  const manager=document.getElementById('manager').value.trim();
+  const start=document.getElementById('startProject').value;
+  const end=document.getElementById('endProject').value;
+
+  if(!name){alert('Enter project name');return;}
+  if(start&&end&&end<start){
+    alert('Project finish date must be after start date');return;
+  }
+
+  const p={name,manager,start,end};
+  localStorage.setItem('planmaster_project',JSON.stringify(p));
+  showProject(p);
 }
 
 function showProject(p){
-document.getElementById('projectInfo').textContent=
-'Project: '+p.name+' | Manager: '+(p.manager||'Not assigned')+
-' | Dates: '+(p.start||'Not set')+' to '+(p.end||'Not set');
-document.getElementById('project').value=p.name;
-document.getElementById('manager').value=p.manager;
-document.getElementById('startProject').value=p.start;
-document.getElementById('endProject').value=p.end;
+  document.getElementById('projectInfo').textContent=
+  'Project: '+p.name+
+  ' | Manager: '+(p.manager||'Not assigned')+
+  ' | Dates: '+(p.start||'Not set')+' to '+(p.end||'Not set');
+
+  document.getElementById('project').value=p.name||'';
+  document.getElementById('manager').value=p.manager||'';
+  document.getElementById('startProject').value=p.start||'';
+  document.getElementById('endProject').value=p.end||'';
 }
 
 function addTask(){
-const name=document.getElementById('task').value.trim();
-const discipline=document.getElementById('discipline').value;
-const responsible=document.getElementById('responsible').value.trim();
-const start=document.getElementById('start').value;
-const finish=document.getElementById('finish').value;
-const status=document.getElementById('status').value;
-const raw=document.getElementById('progress').value;
-const progress=Number(raw);
+  const name=document.getElementById('task').value.trim();
+  const discipline=document.getElementById('discipline').value;
+  const responsible=document.getElementById('responsible').value.trim();
+  const start=document.getElementById('start').value;
+  const finish=document.getElementById('finish').value;
+  const status=document.getElementById('status').value;
+  const raw=document.getElementById('progress').value;
+  const progress=Number(raw);
 
-if(!name||!start||!finish||raw===''||progress<0||progress>100){
-alert('Enter task, dates and progress from 0 to 100');return;
-}
-if(finish<start){alert('Finish date cannot be before start date');return;}
-if(status==='Completed'&&progress!==100){
-alert('Completed tasks must have 100% progress');return;
-}
-if(status==='Not Started'&&progress!==0){
-alert('Not Started tasks must have 0% progress');return;
-}
-if(status==='In Progress'&&(progress===0||progress===100)){
-alert('In Progress tasks must have progress between 1 and 99');return;
+  if(!name||!start||!finish||raw===''||
+     !Number.isFinite(progress)||progress<0||progress>100){
+    alert('Enter task, dates and valid progress from 0 to 100');
+    return;
+  }
+
+  if(finish<start){
+    alert('Finish date cannot be before start date');return;
+  }
+
+  if(status==='Completed'&&progress!==100){
+    alert('Completed tasks must have 100% progress');return;
+  }
+
+  if(status==='Not Started'&&progress!==0){
+    alert('Not Started tasks must have 0% progress');return;
+  }
+
+  if(status==='In Progress'&&(progress===0||progress===100)){
+    alert('In Progress tasks must have progress between 1 and 99');return;
+  }
+
+  const taskData={name,discipline,responsible,start,finish,status,progress};
+
+  if(editingIndex>=0){
+    tasks[editingIndex]=taskData;
+  }else{
+    tasks.push(taskData);
+  }
+
+  save();
+  cancelEdit();
+  render();
 }
 
-tasks.push({name,discipline,responsible,start,finish,status,progress});
-save();
-document.getElementById('task').value='';
-document.getElementById('responsible').value='';
-document.getElementById('progress').value='0';
-render();
+function editTask(i){
+  const t=tasks[i];
+  editingIndex=i;
+
+  document.getElementById('task').value=t.name;
+  document.getElementById('discipline').value=t.discipline;
+  document.getElementById('responsible').value=t.responsible||'';
+  document.getElementById('start').value=t.start;
+  document.getElementById('finish').value=t.finish;
+  document.getElementById('status').value=t.status;
+  document.getElementById('progress').value=t.progress;
+
+  document.getElementById('taskFormTitle').textContent='Edit Planning Task';
+  document.getElementById('saveTaskButton').textContent='Save Changes';
+  document.getElementById('cancelEdit').classList.remove('hidden');
+
+  document.getElementById('taskFormTitle').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editingIndex=-1;
+
+  document.getElementById('task').value='';
+  document.getElementById('responsible').value='';
+  document.getElementById('start').value='';
+  document.getElementById('finish').value='';
+  document.getElementById('status').value='Not Started';
+  document.getElementById('progress').value='0';
+
+  document.getElementById('taskFormTitle').textContent='Add New Planning Task';
+  document.getElementById('saveTaskButton').textContent='Add Task';
+  document.getElementById('cancelEdit').classList.add('hidden');
 }
 
 function isDelayed(t){
-const today=new Date();
-today.setHours(0,0,0,0);
-const deadline=new Date(t.finish+'T00:00:00');
-return t.status!=='Completed'&&deadline<today;
+  const today=new Date();
+  today.setHours(0,0,0,0);
+  const deadline=new Date(t.finish+'T00:00:00');
+  return t.status!=='Completed'&&deadline<today;
 }
 
 function render(){
-const body=document.getElementById('tasks');
-body.innerHTML='';
-tasks.forEach((t,i)=>{
-const row=document.createElement('tr');
-const values=[t.name,t.discipline,t.responsible||'-',t.start,t.finish,t.status,t.progress+'%',isDelayed(t)?'DELAYED':'On Schedule'];
-values.forEach((v,j)=>{
-const cell=document.createElement('td');
-cell.textContent=v;
-if(j===7)cell.className=isDelayed(t)?'warning':'good';
-row.appendChild(cell);
-});
-const action=document.createElement('td');
-const del=document.createElement('button');
-del.textContent='Delete';
-del.className='delete';
-del.onclick=()=>{
-if(confirm('Delete this task?')){
-tasks.splice(i,1);save();render();
+  const body=document.getElementById('tasks');
+  body.innerHTML='';
+
+  const search=document.getElementById('search').value.toLowerCase();
+  const discipline=document.getElementById('filterDiscipline').value;
+  const status=document.getElementById('filterStatus').value;
+
+  tasks.forEach((t,i)=>{
+    if(!t||typeof t.name!=='string')return;
+    if(search&&!t.name.toLowerCase().includes(search)&&
+       !(t.responsible||'').toLowerCase().includes(search))return;
+    if(discipline&&t.discipline!==discipline)return;
+    if(status&&t.status!==status)return;
+
+    const row=document.createElement('tr');
+
+    const values=[
+      t.name,t.discipline,t.responsible||'-',
+      t.start,t.finish,t.status,t.progress+'%',
+      isDelayed(t)?'DELAYED':'On Schedule'
+    ];
+
+    values.forEach((v,j)=>{
+      const cell=document.createElement('td');
+      cell.textContent=v;
+      if(j===7)cell.className=isDelayed(t)?'warning':'good';
+      row.appendChild(cell);
+    });
+
+    const action=document.createElement('td');
+    action.className='actions';
+
+    const edit=document.createElement('button');
+    edit.textContent='Edit';
+    edit.className='edit';
+    edit.onclick=()=>editTask(i);
+
+    const del=document.createElement('button');
+    del.textContent='Delete';
+    del.className='delete';
+    del.onclick=()=>{
+      if(confirm('Delete this task?')){
+        tasks.splice(i,1);
+        save();
+        if(editingIndex===i)cancelEdit();
+        render();
+      }
+    };
+
+    action.appendChild(edit);
+    action.appendChild(del);
+    row.appendChild(action);
+    body.appendChild(row);
+  });
+
+  const total=tasks.length;
+  const completed=tasks.filter(t=>t.status==='Completed').length;
+  const active=tasks.filter(t=>t.status==='In Progress').length;
+  const notstarted=tasks.filter(t=>t.status==='Not Started').length;
+  const delayed=tasks.filter(isDelayed).length;
+  const onschedule=total-delayed;
+  const avg=total?Math.round(
+    tasks.reduce((s,t)=>s+Number(t.progress||0),0)/total
+  ):0;
+
+  document.getElementById('total').textContent=total;
+  document.getElementById('completed').textContent=completed;
+  document.getElementById('active').textContent=active;
+  document.getElementById('notstarted').textContent=notstarted;
+  document.getElementById('delayed').textContent=delayed;
+  document.getElementById('onschedule').textContent=onschedule;
+  document.getElementById('average').textContent=avg+'%';
+  document.getElementById('overall').style.width=avg+'%';
+
+  renderGantt();
 }
-};
-action.appendChild(del);
-row.appendChild(action);
-body.appendChild(row);
-});
 
-const total=tasks.length;
-const completed=tasks.filter(t=>t.status==='Completed').length;
-const active=tasks.filter(t=>t.status==='In Progress').length;
-const delayed=tasks.filter(isDelayed).length;
-const avg=total?Math.round(tasks.reduce((s,t)=>s+t.progress,0)/total):0;
+function renderGantt(){
+  const container=document.getElementById('gantt');
+  container.innerHTML='';
 
-document.getElementById('total').textContent=total;
-document.getElementById('completed').textContent=completed;
-document.getElementById('active').textContent=active;
-document.getElementById('delayed').textContent=delayed;
-document.getElementById('average').textContent=avg+'%';
-document.getElementById('overall').style.width=avg+'%';
+  if(!tasks.length){
+    container.textContent='No tasks available. Add tasks to display the Gantt chart.';
+    return;
+  }
+
+  const dates=tasks.flatMap(t=>[
+    new Date(t.start+'T00:00:00'),
+    new Date(t.finish+'T00:00:00')
+  ]).filter(d=>!isNaN(d));
+
+  if(!dates.length){
+    container.textContent='Valid task dates are needed for the Gantt chart.';
+    return;
+  }
+
+  const minDate=new Date(Math.min(...dates));
+  const maxDate=new Date(Math.max(...dates));
+  const totalDays=Math.max(1,Math.round((maxDate-minDate)/86400000)+1);
+
+  const scale=document.createElement('div');
+  scale.className='gantt-scale';
+
+  const first=document.createElement('span');
+  first.textContent=minDate.toLocaleDateString();
+  const last=document.createElement('span');
+  last.textContent=maxDate.toLocaleDateString();
+
+  scale.appendChild(first);
+  scale.appendChild(last);
+  container.appendChild(scale);
+
+  tasks.forEach(t=>{
+    const start=new Date(t.start+'T00:00:00');
+    const finish=new Date(t.finish+'T00:00:00');
+
+    if(isNaN(start)||isNaN(finish))return;
+
+    const offset=Math.round((start-minDate)/86400000);
+    const duration=Math.max(1,Math.round((finish-start)/86400000)+1);
+
+    const left=offset/totalDays*100;
+    const width=duration/totalDays*100;
+
+    const row=document.createElement('div');
+    row.className='gantt-row';
+
+    const name=document.createElement('div');
+    name.className='gantt-name';
+    name.textContent=t.name+' ('+t.progress+'%)';
+
+    const track=document.createElement('div');
+    track.className='gantt-track';
+
+    const bar=document.createElement('div');
+    bar.className='gantt-bar';
+
+    if(isDelayed(t)){
+      bar.classList.add('delayed');
+    }else if(t.status==='Completed'){
+      bar.classList.add('completed');
+    }else if(t.status==='In Progress'){
+      bar.classList.add('inprogress');
+    }else{
+      bar.classList.add('notstarted');
+    }
+
+    bar.style.left=left+'%';
+    bar.style.width=width+'%';
+
+    const label=document.createElement('span');
+    label.textContent=duration+' days';
+    bar.appendChild(label);
+
+    bar.title=t.name+' | '+t.start+' to '+t.finish+' | '+t.progress+'%';
+
+    track.appendChild(bar);
+    row.appendChild(name);
+    row.appendChild(track);
+    container.appendChild(row);
+  });
 }
 
 function exportCSV(){
-const headers=['Task','Discipline','Responsible','Start','Finish','Status','Progress'];
-const rows=tasks.map(t=>[t.name,t.discipline,t.responsible,t.start,t.finish,t.status,t.progress]);
-const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
-const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
-const url=URL.createObjectURL(blob);
-const a=document.createElement('a');
-a.href=url;a.download='PlanMaster_Tasks.csv';a.click();
-URL.revokeObjectURL(url);
+  const headers=[
+    'Task','Discipline','Responsible','Start',
+    'Finish','Status','Progress','Schedule'
+  ];
+
+  const rows=tasks.map(t=>[
+    t.name,t.discipline,t.responsible,t.start,
+    t.finish,t.status,t.progress,isDelayed(t)?'Delayed':'On Schedule'
+  ]);
+
+  const csv=[headers,...rows].map(r=>
+    r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')
+  ).join('\n');
+
+  const blob=new Blob(['\uFEFF'+csv],{
+    type:'text/csv;charset=utf-8;'
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='PlanMaster_Tasks.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function downloadBackup(){
-const backup={project:localStorage.getItem('planmaster_project'),tasks};
-const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
-const url=URL.createObjectURL(blob);
-const a=document.createElement('a');
-a.href=url;a.download='PlanMaster_Backup.json';a.click();
-URL.revokeObjectURL(url);
+  const backup={
+    project:localStorage.getItem('planmaster_project'),
+    tasks:tasks
+  };
+
+  const blob=new Blob([JSON.stringify(backup,null,2)],{
+    type:'application/json'
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='PlanMaster_Backup.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function restoreBackup(){
+  const file=document.getElementById('restoreFile').files[0];
+
+  if(!file){
+    alert('Choose a JSON backup file first.');
+    return;
+  }
+
+  const reader=new FileReader();
+
+  reader.onload=function(){
+    try{
+      const data=JSON.parse(reader.result);
+
+      if(!data||!Array.isArray(data.tasks)){
+        throw new Error('Invalid backup format');
+      }
+
+      const valid=data.tasks.every(t=>
+        t&&typeof t.name==='string'&&
+        typeof t.start==='string'&&
+        typeof t.finish==='string'&&
+        ['Not Started','In Progress','Completed'].includes(t.status)&&
+        Number.isFinite(Number(t.progress))&&
+        Number(t.progress)>=0&&Number(t.progress)<=100
+      );
+
+      if(!valid)throw new Error('Invalid task data');
+
+      if(!confirm('Replace current project and tasks with this backup?'))return;
+
+      tasks=data.tasks;
+      save();
+
+      if(data.project){
+        localStorage.setItem('planmaster_project',data.project);
+        try{showProject(JSON.parse(data.project));}catch(e){}
+      }
+
+      render();
+      alert('Backup restored successfully.');
+    }catch(e){
+      alert('Could not restore this backup. Check the file.');
+    }
+  };
+
+  reader.readAsText(file);
 }
 
 function clearTasks(){
-if(confirm('Permanently clear all tasks from this browser?')){
-tasks=[];save();render();
-}
+  if(confirm('Permanently clear all tasks from this browser?')){
+    tasks=[];
+    save();
+    cancelEdit();
+    render();
+  }
 }
 
 const savedProject=localStorage.getItem('planmaster_project');
+
 if(savedProject){
-try{showProject(JSON.parse(savedProject));}catch(e){}
+  try{showProject(JSON.parse(savedProject));}catch(e){}
 }
+
 render();
 </script>
 </body>
