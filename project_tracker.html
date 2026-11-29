@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlanMaster AI</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:18px;color:#172033}
+header{background:#17365d;color:white;padding:20px;border-radius:12px}
+h1{margin:0 0 8px}
+.card{background:white;padding:16px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
+input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:7px 0;border:1px solid #ccd2dc;border-radius:7px;font-size:15px}
+button{background:#176b50;color:white;border:0;font-weight:bold}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+.progress{background:#e5e7eb;height:12px;border-radius:8px;overflow:hidden}
+.bar{height:100%;background:#15966b}
+.small{color:#667085;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>PlanMaster AI</h1>
+<p>Project Planning & Progress Tracker</p>
+</header>
+
+<div class="card">
+<h2>Project Overview</h2>
+<input id="project" placeholder="Project name">
+<input id="manager" placeholder="Project manager">
+<button onclick="saveProject()">Save Project Details</button>
+<p id="projectInfo" class="small">No project details saved.</p>
+</div>
+
+<div class="card">
+<h2>Add Planning Task</h2>
+<input id="task" placeholder="Task description">
+<input id="start" type="date">
+<input id="finish" type="date">
+<select id="status">
+<option>Not Started</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+<input id="progress" type="number" min="0" max="100" placeholder="Progress %">
+<button onclick="addTask()">Add Task</button>
+</div>
+
+<div class="card">
+<h2>Project Dashboard</h2>
+<p>Total Tasks: <strong id="total">0</strong></p>
+<p>Completed: <strong id="completed">0</strong></p>
+<p>Average Progress: <strong id="average">0%</strong></p>
+<div class="progress"><div class="bar" id="overall" style="width:0%"></div></div>
+</div>
+
+<div class="card">
+<h2>Task Register</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Task</th><th>Dates</th><th>Status</th><th>Progress</th><th>Action</th></tr></thead>
+<tbody id="tasks"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let tasks=[];
+function saveProject(){
+const name=document.getElementById('project').value.trim();
+const manager=document.getElementById('manager').value.trim();
+if(!name){alert('Enter a project name');return;}
+document.getElementById('projectInfo').textContent='Project: '+name+' | Manager: '+manager;
+}
+function addTask(){
+const name=document.getElementById('task').value.trim();
+const start=document.getElementById('start').value;
+const finish=document.getElementById('finish').value;
+const status=document.getElementById('status').value;
+const progress=Number(document.getElementById('progress').value);
+if(!name||!start||!finish||document.getElementById('progress').value===''||progress<0||progress>100){alert('Enter a task, valid dates and progress from 0 to 100');return;}
+if(finish<start){alert('Finish date must not be before start date');return;}
+if(status==='Completed'&&progress!==100){alert('Completed tasks must have 100% progress');return;}
+if(status==='Not Started'&&progress!==0){alert('Not Started tasks must have 0% progress');return;}
+tasks.push({name,start,finish,status,progress});
+document.getElementById('task').value='';
+document.getElementById('progress').value='';
+render();
+}
+function render(){
+const body=document.getElementById('tasks');
+body.innerHTML='';
+tasks.forEach((t,i)=>{
+const delayed=t.status!=='Completed'&&new Date(t.finish+'T23:59:59')<new Date();
+const row=document.createElement('tr');
+[t.name,t.start+' to '+t.finish,t.status,t.progress+'%'+(delayed?' (Delayed)':'')].forEach(v=>{
+const cell=document.createElement('td');
+cell.textContent=v;
+row.appendChild(cell);
+});
+const action=document.createElement('td');
+const remove=document.createElement('button');
+remove.textContent='Delete';
+remove.onclick=()=>{tasks.splice(i,1);render();};
+action.appendChild(remove);
+row.appendChild(action);
+body.appendChild(row);
+});
+const total=tasks.length;
+const completed=tasks.filter(t=>t.status==='Completed').length;
+const avg=total?Math.round(tasks.reduce((s,t)=>s+t.progress,0)/total):0;
+document.getElementById('total').textContent=total;
+document.getElementById('completed').textContent=completed;
+document.getElementById('average').textContent=avg+'%';
+document.getElementById('overall').style.width=avg+'%';
+}
+</script>
+</body>
+</html>
