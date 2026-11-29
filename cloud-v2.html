@@ -15,6 +15,7 @@ main{max-width:1200px;margin:auto;padding:14px}
 .panel{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
 input,select,textarea,button{padding:10px;margin:4px;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;max-width:100%}
 button{background:#2563eb;color:white;border:0;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
 button.secondary{background:#475569}
 button.danger{background:#dc2626}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
@@ -35,7 +36,11 @@ th,td{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px
 #app{display:none}
 #message{color:#b91c1c;padding:8px;white-space:pre-wrap}
 .ganttrow{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:9px 0;align-items:center}
-@media(max-width:600px){main{padding:8px}.panel{padding:11px}.ganttrow{grid-template-columns:100px 1fr}}
+@media(max-width:600px){
+ main{padding:8px}
+ .panel{padding:11px}
+ .ganttrow{grid-template-columns:100px 1fr}
+}
 </style>
 </head>
 <body>
@@ -156,7 +161,7 @@ async function signUp(){
    return;
   }
   msg("Creating account...");
-  const {data,error}=await db.auth.signUp({email,password});
+  const {error}=await db.auth.signUp({email,password});
   if(error){msg("Registration failed: "+error.message);return}
   msg("Account request submitted. Check your email for confirmation, then sign in.");
  }catch(e){msg("System error: "+e.message)}
@@ -172,15 +177,10 @@ async function signIn(){
   }
   msg("Signing in...");
   const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error){
-   msg("Login failed: "+error.message);
-   return;
-  }
+  if(error){msg("Login failed: "+error.message);return}
   user=data.user;
   await startApp();
- }catch(e){
-  msg("System error: "+e.message);
- }
+ }catch(e){msg("System error: "+e.message)}
 }
 
 async function resetPassword(){
@@ -289,9 +289,7 @@ async function loadAll(){
   ]);
   renderStats();
   renderTab();
- }catch(e){
-  alert("Database error: "+e.message);
- }
+ }catch(e){alert("Database error: "+e.message)}
 }
 
 async function insertRow(table,row){
@@ -321,8 +319,7 @@ async function removeRow(table,id){
 function renderStats(){
  const n=tasks.length;
  const done=tasks.filter(t=>t.status==="Completed").length;
- const avg=n?Math.round(tasks.reduce((a,t)=>
-  a+(Number(t.progress)||0),0)/n):0;
+ const avg=n?Math.round(tasks.reduce((a,t)=>a+(Number(t.progress)||0),0)/n):0;
  el("statTasks").textContent=n;
  el("statDone").textContent=done;
  el("statProgress").textContent=avg+"%";
@@ -330,8 +327,7 @@ function renderStats(){
 
 function showTab(name,button){
  tab=name;
- document.querySelectorAll(".nav button")
-  .forEach(b=>b.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
  renderTab();
 }
@@ -367,19 +363,16 @@ function renderTasks(){
  <div class="item">
  <strong>${esc(t.name)}</strong>
  <div class="small">
- ${esc(t.responsible||"Unassigned")} ·
- ${esc(t.priority||"Medium")} ·
- ${esc(t.start_date||"No start")} →
- ${esc(t.finish_date||"No finish")}
+ ${esc(t.responsible||"Unassigned")} · ${esc(t.priority||"Medium")} ·
+ ${esc(t.start_date||"No start")} → ${esc(t.finish_date||"No finish")}
  </div>
  <div class="row">
  <select onchange="updateTask('${t.id}','status',this.value)">
  ${["Not Started","In Progress","Completed","On Hold","Delayed"].map(s=>
- `<option value="${s}" ${t.status===s?"selected":""}>${s}</option>`
- ).join("")}
+ `<option value="${s}" ${t.status===s?"selected":""}>${s}</option>`).join("")}
  </select>
- <input type="number" min="0" max="100"
- style="width:85px" value="${Number(t.progress)||0}"
+ <input type="number" min="0" max="100" style="width:85px"
+ value="${Number(t.progress)||0}"
  onchange="updateTask('${t.id}','progress',this.value)">
  <span class="small">% complete</span>
  <button class="danger" onclick="removeRow('tasks','${t.id}')">Delete</button>
@@ -408,8 +401,7 @@ async function addTask(){
 
 async function updateTask(id,field,value){
  const data={};
- data[field]=field==="progress"
-  ?Math.max(0,Math.min(100,Number(value)||0)):value;
+ data[field]=field==="progress"?Math.max(0,Math.min(100,Number(value)||0)):value;
  if(field==="status"&&value==="Completed")data.progress=100;
  try{
   const {error}=await db.from("tasks").update(data)
@@ -432,9 +424,7 @@ function renderGanttHTML(){
   const width=Math.max(1,(b-a+86400000)/span*100);
   return `<div class="ganttrow">
    <div>${esc(t.name)}</div>
-   <div class="bartrack"><div class="bar"
-    style="margin-left:${left}%;width:${Math.min(width,100-left)}%">
-   </div></div>
+   <div class="bartrack"><div class="bar" style="margin-left:${left}%;width:${Math.min(width,100-left)}%"></div></div>
   </div>`;
  }).join("");
 }
@@ -445,10 +435,8 @@ function renderDependencies(){
  <h2>Add task dependency</h2>
  <p class="small">This version supports Finish-to-Start (FS) dependencies.</p>
  <div class="row">
- <label>Predecessor</label>
- <select id="depPred">${taskOptions()}</select>
- <label>Successor</label>
- <select id="depSucc">${taskOptions()}</select>
+ <label>Predecessor</label><select id="depPred">${taskOptions()}</select>
+ <label>Successor</label><select id="depSucc">${taskOptions()}</select>
  ${field("depLag","Lag days","number")}
  <button onclick="addDependency()">Add dependency</button>
  </div>
@@ -457,17 +445,14 @@ function renderDependencies(){
  <h2>Dependencies</h2>
  ${dependencies.length?dependencies.map(d=>`
  <div class="item">
- ${esc(taskName(d.predecessor_task_id))} →
- ${esc(taskName(d.successor_task_id))} · FS ·
- Lag ${d.lag_days||0} days
+ ${esc(taskName(d.predecessor_task_id))} → ${esc(taskName(d.successor_task_id))}
+ · FS · Lag ${d.lag_days||0} days
  <button class="danger" onclick="removeRow('task_dependencies','${d.id}')">Delete</button>
  </div>`).join(""):"No dependencies recorded."}
  </div>`;
 }
 
-function taskName(id){
- return tasks.find(t=>t.id===id)?.name||"Unknown task";
-}
+function taskName(id){return tasks.find(t=>t.id===id)?.name||"Unknown task"}
 
 async function addDependency(){
  const a=val("depPred"),b=val("depSucc");
@@ -476,10 +461,8 @@ async function addDependency(){
   alert("This dependency already exists.");return;
  }
  await insertRow("task_dependencies",{
-  predecessor_task_id:a,
-  successor_task_id:b,
-  dependency_type:"FS",
-  lag_days:Number(val("depLag"))||0
+  predecessor_task_id:a,successor_task_id:b,
+  dependency_type:"FS",lag_days:Number(val("depLag"))||0
  });
 }
 
@@ -511,10 +494,8 @@ async function addMilestone(){
  const name=val("mName").trim();
  if(!name){alert("Enter milestone name.");return}
  await insertRow("milestones",{
-  name,
-  due_date:val("mDate")||null,
-  status:val("mStatus"),
-  description:val("mDescription")
+  name,due_date:val("mDate")||null,
+  status:val("mStatus"),description:val("mDescription")
  });
 }
 
@@ -538,10 +519,8 @@ function renderResources(){
  <div class="item">
  <strong>${esc(r.name)}</strong>
  <div class="small">
- ${esc(r.resource_type||"")} ·
- ${esc(r.role_or_category||"")} ·
- Quantity ${r.quantity??0} ${esc(r.unit||"")} ·
- Rate ${r.hourly_rate??0}
+ ${esc(r.resource_type||"")} · ${esc(r.role_or_category||"")} ·
+ Quantity ${r.quantity??0} ${esc(r.unit||"")} · Rate ${r.hourly_rate??0}
  </div>
  <button class="danger" onclick="removeRow('resources','${r.id}')">Delete</button>
  </div>`).join(""):"No resources registered."}
@@ -552,8 +531,7 @@ async function addResource(){
  const name=val("rName").trim();
  if(!name){alert("Enter resource name.");return}
  await insertRow("resources",{
-  name,
-  resource_type:val("rType"),
+  name,resource_type:val("rType"),
   role_or_category:val("rRole"),
   quantity:Number(val("rQty"))||0,
   unit:val("rUnit"),
@@ -561,9 +539,7 @@ async function addResource(){
  });
 }
 
-function resourceName(id){
- return resources.find(r=>r.id===id)?.name||"Unknown resource";
-}
+function resourceName(id){return resources.find(r=>r.id===id)?.name||"Unknown resource"}
 
 function renderAssignments(){
  el("content").innerHTML=`
@@ -584,8 +560,7 @@ function renderAssignments(){
  <div class="item">
  ${esc(taskName(a.task_id))} · ${esc(resourceName(a.resource_id))}
  <div class="small">
- Quantity ${a.allocated_quantity??0} ·
- ${a.hours_per_day??0} hours/day ·
+ Quantity ${a.allocated_quantity??0} · ${a.hours_per_day??0} hours/day ·
  ${esc(a.start_date||"")} to ${esc(a.finish_date||"")}
  </div>
  <button class="danger" onclick="removeRow('resource_assignments','${a.id}')">Delete</button>
@@ -598,8 +573,7 @@ async function addAssignment(){
   alert("Add a task and resource first.");return;
  }
  await insertRow("resource_assignments",{
-  task_id:val("aTask"),
-  resource_id:val("aResource"),
+  task_id:val("aTask"),resource_id:val("aResource"),
   allocated_quantity:Number(val("aQty"))||1,
   hours_per_day:Number(val("aHours"))||0,
   start_date:val("aStart")||null,
@@ -632,8 +606,7 @@ function renderCosts(){
  <div class="item">
  <strong>${Number(c.amount||0).toFixed(2)} · ${esc(c.category||"Uncategorised")}</strong>
  <div class="small">
- ${esc(c.transaction_date||"")} ·
- ${esc(c.description||"")} ·
+ ${esc(c.transaction_date||"")} · ${esc(c.description||"")} ·
  ${esc(c.task_id?taskName(c.task_id):"No linked task")}
  </div>
  <button class="danger" onclick="removeRow('cost_transactions','${c.id}')">Delete</button>
@@ -696,19 +669,14 @@ async function addRisk(){
  const probability=Math.max(1,Math.min(5,Number(val("riskProbability"))||3));
  const impact=Math.max(1,Math.min(5,Number(val("riskImpact"))||3));
  await insertRow("risks",{
-  title,
-  description:val("riskDescription"),
-  probability,
-  impact,
-  owner:val("riskOwner"),
-  status:val("riskStatus"),
-  mitigation:val("riskMitigation")
+  title,description:val("riskDescription"),
+  probability,impact,owner:val("riskOwner"),
+  status:val("riskStatus"),mitigation:val("riskMitigation")
  });
 }
 
 function calculateCriticalPath(){
- const duration={};
- const earlyStart={},earlyFinish={},lateStart={},lateFinish={};
+ const duration={},earlyStart={},earlyFinish={},lateStart={},lateFinish={};
  const byId=Object.fromEntries(tasks.map(t=>[t.id,t]));
  tasks.forEach(t=>{
   let d=Number(t.duration_days)||0;
@@ -746,9 +714,7 @@ function calculateCriticalPath(){
    lateStart[a]=lateFinish[a]-duration[a];
   });
  }
- const critical=tasks.filter(t=>
-  Math.abs(lateStart[t.id]-earlyStart[t.id])<0.0001
- );
+ const critical=tasks.filter(t=>Math.abs(lateStart[t.id]-earlyStart[t.id])<0.0001);
  return {duration:projectDuration,earlyStart,earlyFinish,lateStart,lateFinish,critical};
 }
 
@@ -761,7 +727,7 @@ function renderCritical(){
  <p class="small">
  This is a simplified Finish-to-Start scheduling calculation.
  It does not account for calendars, holidays, resource constraints,
- or all dependency types.
+ or all dependency types. Check dependency networks for cycles.
  </p>
  </div>
  <div class="panel">
@@ -781,19 +747,80 @@ function renderCritical(){
  </div>`;
 }
 
+/* PLANMASTER AI */
+
 function renderAI(){
  el("content").innerHTML=`
  <div class="panel">
- <h2>PlanMaster AI assistant</h2>
- <p>
- The AI interface is not connected yet. It requires a secure
- server-side AI service before it can generate project plans,
- analyse schedules, or answer project questions.
- </p>
- <p class="small">
- Do not place an OpenAI secret API key in this browser page.
- </p>
+  <h2>PlanMaster AI Assistant</h2>
+  <p>Ask questions about your current project. The AI can analyse tasks, schedules, resources, costs and risks.</p>
+  <textarea id="aiQuestion" placeholder="Example: Analyse my project schedule and identify the main risks."></textarea>
+  <button id="aiAskButton" onclick="askPlanMasterAI()">Ask PlanMaster AI</button>
+  <p id="aiStatus" class="small"></p>
+ </div>
+ <div class="panel">
+  <h2>AI Analysis</h2>
+  <div id="aiAnswer" style="white-space:pre-wrap;line-height:1.6">Your AI responses will appear here.</div>
  </div>`;
+}
+
+async function askPlanMasterAI(){
+ const question=val("aiQuestion").trim();
+ if(!question){
+  alert("Enter your question first.");
+  return;
+ }
+
+ const button=el("aiAskButton");
+ const status=el("aiStatus");
+ const answer=el("aiAnswer");
+
+ button.disabled=true;
+ status.textContent="PlanMaster AI is analysing your project...";
+ answer.textContent="";
+
+ const projectContext={
+  project:{
+   name:project.name,
+   description:project.description,
+   manager:project.manager,
+   start_date:project.start_date,
+   finish_date:project.finish_date,
+   status:project.status,
+   currency:project.currency,
+   budget:project.budget
+  },
+  tasks,
+  dependencies,
+  milestones,
+  resources,
+  assignments,
+  costs,
+  risks
+ };
+
+ try{
+  const {data,error}=await db.functions.invoke("planmaster-ai",{
+   body:{
+    message:question,
+    projectContext
+   }
+  });
+
+  if(error){
+   throw new Error(error.message||"The AI request failed.");
+  }
+  if(!data||!data.success||!data.answer){
+   throw new Error(data?.error||"No AI response received.");
+  }
+
+  answer.textContent=data.answer;
+  status.textContent="Analysis completed successfully.";
+ }catch(e){
+  status.textContent="AI error: "+e.message;
+ }finally{
+  button.disabled=false;
+ }
 }
 
 async function restoreSession(){
