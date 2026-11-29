@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlanMaster AI | Project Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f5f9;margin:0;color:#1c2940;padding:15px}
+header{background:#17365d;color:white;padding:23px;border-radius:13px}
+header h1{margin:0;font-size:27px}
+header p{margin-bottom:0;color:#dbeafe}
+.card{background:white;padding:17px;border-radius:12px;margin-top:15px;box-shadow:0 2px 9px #0000000c}
+h2{font-size:19px;margin-top:0}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd3df;border-radius:7px;font-size:14px}
+button{background:#176b50;color:white;border:0;font-weight:bold;cursor:pointer}
+button.delete{background:#b42318;padding:8px}
+button.secondary{background:#315b89}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#edf3fa;padding:13px;border-radius:9px}
+.stat strong{font-size:23px;display:block;margin-top:7px}
+.progress{height:13px;background:#e5e7eb;border-radius:10px;overflow:hidden}
+.bar{height:100%;background:#15966b;width:0}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
+th{background:#edf3fa}
+.tablewrap{overflow-x:auto}
+.small{font-size:12px;color:#667085}
+.warning{color:#b42318;font-weight:bold}
+.good{color:#16834b;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h1>PlanMaster AI</h1>
+<p>Smart Planning • Scheduling • Project Monitoring</p>
+<p class="small" style="color:#dbeafe">Universal Project Management Dashboard</p>
+</header>
+
+<div class="card">
+<h2>Project Information</h2>
+<input id="project" placeholder="Project name">
+<input id="manager" placeholder="Project manager">
+<input id="startProject" type="date">
+<input id="endProject" type="date">
+<button onclick="saveProject()">Save Project</button>
+<p id="projectInfo" class="small">No project saved yet.</p>
+</div>
+
+<div class="card">
+<h2>Project Performance</h2>
+<div class="stats">
+<div class="stat">Total Tasks<strong id="total">0</strong></div>
+<div class="stat">Completed<strong id="completed">0</strong></div>
+<div class="stat">In Progress<strong id="active">0</strong></div>
+<div class="stat">Delayed<strong id="delayed">0</strong></div>
+</div>
+<p>Overall Task Progress: <strong id="average">0%</strong></p>
+<div class="progress"><div class="bar" id="overall"></div></div>
+</div>
+
+<div class="card">
+<h2>Add New Planning Task</h2>
+<input id="task" placeholder="Task description">
+<select id="discipline">
+<option>Construction</option>
+<option>Engineering</option>
+<option>Production</option>
+<option>Maintenance</option>
+<option>Other</option>
+</select>
+<input id="responsible" placeholder="Responsible person">
+<input id="start" type="date">
+<input id="finish" type="date">
+<select id="status">
+<option>Not Started</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+<label class="small">Progress percentage (0-100)</label>
+<input id="progress" type="number" min="0" max="100" value="0">
+<button onclick="addTask()">Add Task</button>
+</div>
+
+<div class="card">
+<h2>Task Register</h2>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Task</th><th>Discipline</th><th>Responsible</th>
+<th>Start</th><th>Finish</th><th>Status</th>
+<th>Progress</th><th>Schedule</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="tasks"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Data Management</h2>
+<p class="small">Your tasks are stored in this browser on this device.</p>
+<button class="secondary" onclick="exportCSV()">Export Tasks to CSV</button>
+<button class="secondary" onclick="downloadBackup()">Download Backup</button>
+<button class="delete" onclick="clearTasks()">Clear All Tasks</button>
+</div>
+
+<footer class="small" style="text-align:center;padding:20px">
+PlanMaster AI | Early Development Version
+</footer>
+
+<script>
+let tasks=[];
+try{
+tasks=JSON.parse(localStorage.getItem('planmaster_tasks')||'[]');
+}catch(e){tasks=[];}
+
+function save(){
+localStorage.setItem('planmaster_tasks',JSON.stringify(tasks));
+}
+
+function saveProject(){
+const name=document.getElementById('project').value.trim();
+const manager=document.getElementById('manager').value.trim();
+const start=document.getElementById('startProject').value;
+const end=document.getElementById('endProject').value;
+if(!name){alert('Enter project name');return;}
+if(start&&end&&end<start){alert('Project end date must be after start date');return;}
+const p={name,manager,start,end};
+localStorage.setItem('planmaster_project',JSON.stringify(p));
+showProject(p);
+}
+
+function showProject(p){
+document.getElementById('projectInfo').textContent=
+'Project: '+p.name+' | Manager: '+(p.manager||'Not assigned')+
+' | Dates: '+(p.start||'Not set')+' to '+(p.end||'Not set');
+document.getElementById('project').value=p.name;
+document.getElementById('manager').value=p.manager;
+document.getElementById('startProject').value=p.start;
+document.getElementById('endProject').value=p.end;
+}
+
+function addTask(){
+const name=document.getElementById('task').value.trim();
+const discipline=document.getElementById('discipline').value;
+const responsible=document.getElementById('responsible').value.trim();
+const start=document.getElementById('start').value;
+const finish=document.getElementById('finish').value;
+const status=document.getElementById('status').value;
+const raw=document.getElementById('progress').value;
+const progress=Number(raw);
+
+if(!name||!start||!finish||raw===''||progress<0||progress>100){
+alert('Enter task, dates and progress from 0 to 100');return;
+}
+if(finish<start){alert('Finish date cannot be before start date');return;}
+if(status==='Completed'&&progress!==100){
+alert('Completed tasks must have 100% progress');return;
+}
+if(status==='Not Started'&&progress!==0){
+alert('Not Started tasks must have 0% progress');return;
+}
+if(status==='In Progress'&&(progress===0||progress===100)){
+alert('In Progress tasks must have progress between 1 and 99');return;
+}
+
+tasks.push({name,discipline,responsible,start,finish,status,progress});
+save();
+document.getElementById('task').value='';
+document.getElementById('responsible').value='';
+document.getElementById('progress').value='0';
+render();
+}
+
+function isDelayed(t){
+const today=new Date();
+today.setHours(0,0,0,0);
+const deadline=new Date(t.finish+'T00:00:00');
+return t.status!=='Completed'&&deadline<today;
+}
+
+function render(){
+const body=document.getElementById('tasks');
+body.innerHTML='';
+tasks.forEach((t,i)=>{
+const row=document.createElement('tr');
+const values=[t.name,t.discipline,t.responsible||'-',t.start,t.finish,t.status,t.progress+'%',isDelayed(t)?'DELAYED':'On Schedule'];
+values.forEach((v,j)=>{
+const cell=document.createElement('td');
+cell.textContent=v;
+if(j===7)cell.className=isDelayed(t)?'warning':'good';
+row.appendChild(cell);
+});
+const action=document.createElement('td');
+const del=document.createElement('button');
+del.textContent='Delete';
+del.className='delete';
+del.onclick=()=>{
+if(confirm('Delete this task?')){
+tasks.splice(i,1);save();render();
+}
+};
+action.appendChild(del);
+row.appendChild(action);
+body.appendChild(row);
+});
+
+const total=tasks.length;
+const completed=tasks.filter(t=>t.status==='Completed').length;
+const active=tasks.filter(t=>t.status==='In Progress').length;
+const delayed=tasks.filter(isDelayed).length;
+const avg=total?Math.round(tasks.reduce((s,t)=>s+t.progress,0)/total):0;
+
+document.getElementById('total').textContent=total;
+document.getElementById('completed').textContent=completed;
+document.getElementById('active').textContent=active;
+document.getElementById('delayed').textContent=delayed;
+document.getElementById('average').textContent=avg+'%';
+document.getElementById('overall').style.width=avg+'%';
+}
+
+function exportCSV(){
+const headers=['Task','Discipline','Responsible','Start','Finish','Status','Progress'];
+const rows=tasks.map(t=>[t.name,t.discipline,t.responsible,t.start,t.finish,t.status,t.progress]);
+const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;a.download='PlanMaster_Tasks.csv';a.click();
+URL.revokeObjectURL(url);
+}
+
+function downloadBackup(){
+const backup={project:localStorage.getItem('planmaster_project'),tasks};
+const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;a.download='PlanMaster_Backup.json';a.click();
+URL.revokeObjectURL(url);
+}
+
+function clearTasks(){
+if(confirm('Permanently clear all tasks from this browser?')){
+tasks=[];save();render();
+}
+}
+
+const savedProject=localStorage.getItem('planmaster_project');
+if(savedProject){
+try{showProject(JSON.parse(savedProject));}catch(e){}
+}
+render();
+</script>
+</body>
+</html>
